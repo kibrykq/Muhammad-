@@ -1,0 +1,1527 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Muhammad</title>
+    <!-- Optional Google Fonts with strong local serif/sans fallbacks for offline viewing -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           1. PALETTE & DESIGN TOKENS
+           Warm late-night rooftop twilight & campfire embers
+        ========================================================= */
+        :root {
+            --sky-top: #0b0d14;
+            --sky-mid: #18141c;
+            --cedar: #261c1a;
+            --ember: #e8a258;
+            --ember-bright: #ffd08a;
+            --copper: #c97b4a;
+            --cream: #f3eadb;
+            --cream-soft: rgba(243, 234, 219, 0.80);
+            --cream-muted: rgba(243, 234, 219, 0.48);
+            --hairline: rgba(232, 162, 88, 0.22);
+            --hairline-strong: rgba(232, 162, 88, 0.48);
+            --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+            --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        /* Completely eliminate blue tap flash & accidental text selection on mobile */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--cedar) 100%);
+            color: var(--cream);
+            font-family: var(--font-serif);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        button, a, [role="button"], .note-wrap, .ember-card, .star-node {
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Full-viewport living canvas: twilight sky, rising embers, bokeh, shooting embers */
+        #twilightCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            display: block;
+        }
+
+        /* Subtle warm vignette around screen edges */
+        .vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 80% 60% at 50% 108%, rgba(232, 162, 88, 0.14), transparent 62%),
+                radial-gradient(circle at 50% 50%, transparent 45%, rgba(7, 8, 12, 0.52) 100%);
+        }
+
+        /* =========================================================
+           2. WORLD PORTAL SYSTEM (#world1 UNCONDITIONALLY VISIBLE)
+        ========================================================= */
+        .world {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.4rem;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(14px) scale(0.985);
+            transition:
+                opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0.75s;
+        }
+
+        .world.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Bulletproof default state so reopening the file never hides World 1 */
+        #world1 {
+            display: flex;
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        #world1.world-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-12px) scale(1.02);
+        }
+
+        /* =========================================================
+           3. TOP-RIGHT SOUND TOGGLE & BOTTOM PROGRESS DOTS
+        ========================================================= */
+        .sound-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 40;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 9999px;
+            border: 1px solid var(--hairline);
+            background: rgba(16, 13, 18, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: var(--cream-muted);
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease;
+        }
+        .sound-toggle:hover {
+            border-color: var(--hairline-strong);
+            color: var(--cream);
+        }
+        .sound-toggle.playing {
+            border-color: var(--hairline-strong);
+            color: var(--ember);
+            background: rgba(38, 28, 26, 0.78);
+        }
+        @media (min-width: 640px) {
+            .sound-toggle { top: 26px; right: 28px; }
+        }
+
+        .eq-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2.5px;
+            height: 11px;
+        }
+        .eq-bar {
+            width: 2px;
+            height: 11px;
+            border-radius: 9999px;
+            background: currentColor;
+            transform-origin: bottom;
+            transform: scaleY(0.32);
+            opacity: 0.6;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        @keyframes eqPulse {
+            0%, 100% { transform: scaleY(0.28); }
+            50% { transform: scaleY(1); }
+        }
+        .sound-toggle.playing .eq-bar {
+            opacity: 1;
+            animation: eqPulse 1.05s ease-in-out infinite;
+        }
+        .sound-toggle.playing .eq-bar:nth-child(2) { animation-delay: 0.22s; }
+        .sound-toggle.playing .eq-bar:nth-child(3) { animation-delay: 0.44s; }
+
+        .progress-dots {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .p-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            border: none;
+            padding: 0;
+            background: rgba(243, 234, 219, 0.22);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .p-dot.active {
+            width: 22px;
+            background: linear-gradient(90deg, var(--copper), var(--ember));
+            box-shadow: 0 0 10px rgba(232, 162, 88, 0.55);
+        }
+
+        /* =========================================================
+           4. SHARED ACTION BUTTON
+        ========================================================= */
+        .warm-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 26px;
+            border-radius: 9999px;
+            border: 1px solid var(--hairline-strong);
+            background: rgba(38, 28, 26, 0.62);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: var(--cream);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            font-weight: 400;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .warm-btn:hover {
+            border-color: var(--ember);
+            background: rgba(232, 162, 88, 0.16);
+            color: var(--ember-bright);
+            box-shadow: 0 0 24px rgba(232, 162, 88, 0.26);
+            transform: translateY(-2px);
+        }
+        .warm-btn .arrow {
+            transition: transform 0.3s ease;
+        }
+        .warm-btn:hover .arrow {
+            transform: translateX(4px);
+        }
+
+        .reveal-wrap {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px);
+            transition: opacity 0.65s ease, transform 0.65s ease;
+        }
+        .reveal-wrap.revealed {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        /* =========================================================
+           5. WORLD 1: THE OPENING WAX SEAL
+        ========================================================= */
+        .opening-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            max-width: 560px;
+        }
+        .opening-title {
+            margin: 0 0 2.6rem 0;
+            font-family: var(--font-serif);
+            font-weight: 400;
+            font-style: italic;
+            font-size: clamp(2.8rem, 8vw, 4.6rem);
+            line-height: 1.02;
+            letter-spacing: 0.02em;
+            color: var(--cream);
+            text-shadow: 0 4px 28px rgba(0, 0, 0, 0.6);
+        }
+
+        .seal-wrap {
+            position: relative;
+            width: 158px;
+            height: 158px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.8rem;
+        }
+        .seal-pulse {
+            position: absolute;
+            inset: 8px;
+            border-radius: 50%;
+            border: 1px solid rgba(232, 162, 88, 0.42);
+            animation: sealPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+            pointer-events: none;
+        }
+        @keyframes sealPulse {
+            0% { transform: scale(0.92); opacity: 0.8; }
+            75% { transform: scale(1.42); opacity: 0; }
+            100% { transform: scale(1.42); opacity: 0; }
+        }
+
+        .wax-seal {
+            position: relative;
+            z-index: 4;
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 214, 153, 0.45);
+            background:
+                radial-gradient(circle at 34% 28%, #f0b26d 0%, #c97b4a 52%, #7d4026 100%);
+            box-shadow:
+                0 16px 40px rgba(0, 0, 0, 0.72),
+                0 0 36px rgba(232, 162, 88, 0.35),
+                inset 0 2px 6px rgba(255, 232, 195, 0.45),
+                inset 0 -8px 16px rgba(60, 22, 10, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
+        .wax-seal::after {
+            content: "";
+            position: absolute;
+            inset: 9px;
+            border-radius: 50%;
+            border: 1px dashed rgba(243, 234, 219, 0.35);
+            pointer-events: none;
+        }
+        .wax-seal:hover {
+            transform: scale(1.06);
+            box-shadow:
+                0 20px 46px rgba(0, 0, 0, 0.78),
+                0 0 48px rgba(232, 162, 88, 0.52),
+                inset 0 2px 8px rgba(255, 238, 208, 0.55),
+                inset 0 -8px 16px rgba(60, 22, 10, 0.55);
+        }
+        .wax-seal.pressed {
+            transform: scale(0.92);
+        }
+        .seal-initial {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-weight: 500;
+            font-size: 3.1rem;
+            line-height: 1;
+            color: var(--cream);
+            text-shadow: 0 2px 10px rgba(45, 16, 8, 0.55);
+            padding-right: 4px;
+        }
+        .seal-label {
+            margin: 0;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: var(--cream-muted);
+        }
+
+        /* =========================================================
+           6. WORLD 2: UNHEADED TAP-TO-REVEAL NOTE
+        ========================================================= */
+        .note-wrap {
+            width: 100%;
+            max-width: 640px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+        }
+        .note-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 1.55rem;
+            margin-bottom: 2.3rem;
+        }
+        .n-line {
+            margin: 0;
+            font-family: var(--font-serif);
+            font-weight: 300;
+            font-size: clamp(1.4rem, 3.3vw, 2rem);
+            line-height: 1.46;
+            color: var(--cream-soft);
+            opacity: 0;
+            transform: translateY(16px);
+            transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .n-line.shown {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .n-line.first {
+            font-style: italic;
+            font-size: clamp(1.75rem, 4.2vw, 2.4rem);
+            color: var(--cream);
+        }
+        .n-line.last {
+            color: var(--ember-bright);
+            font-weight: 400;
+        }
+        .tap-hint {
+            margin: 0 0 1.8rem 0;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--cream-muted);
+            transition: opacity 0.5s ease;
+        }
+
+        /* =========================================================
+           7. WORLD 3: LIGHT THE 4 EMBERS
+        ========================================================= */
+        .embers-wrap {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.6rem;
+        }
+        .world-kicker {
+            margin: 0;
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-size: clamp(1.5rem, 3.2vw, 2rem);
+            color: var(--cream);
+            text-align: center;
+        }
+        .embers-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        @media (min-width: 640px) {
+            .embers-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 1.2rem;
+            }
+        }
+        .ember-card {
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.35rem 1.3rem;
+            border-radius: 16px;
+            border: 1px solid rgba(243, 234, 219, 0.1);
+            background: linear-gradient(155deg, rgba(28, 22, 24, 0.72) 0%, rgba(15, 13, 18, 0.85) 100%);
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .ember-card:hover {
+            border-color: var(--hairline-strong);
+            transform: translateY(-2px);
+        }
+        .ember-card.lit {
+            border-color: rgba(232, 162, 88, 0.55);
+            background: linear-gradient(155deg, rgba(56, 36, 26, 0.82) 0%, rgba(24, 18, 20, 0.92) 100%);
+            box-shadow: 0 12px 32px -10px rgba(232, 162, 88, 0.35), inset 0 0 24px rgba(232, 162, 88, 0.08);
+        }
+        .ember-orb {
+            flex-shrink: 0;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            margin-top: 2px;
+            background: radial-gradient(circle at 38% 35%, #5c3b2c 0%, #2a1d1a 70%);
+            border: 1px solid rgba(232, 162, 88, 0.25);
+            box-shadow: inset 0 1px 4px rgba(255, 210, 150, 0.18);
+            transition: all 0.5s ease;
+        }
+        .ember-card.lit .ember-orb {
+            background: radial-gradient(circle at 35% 32%, #fff3d6 0%, #e8a258 45%, #c97b4a 85%);
+            border-color: #ffe2ad;
+            box-shadow:
+                0 0 16px rgba(232, 162, 88, 0.85),
+                0 0 36px rgba(201, 123, 74, 0.55);
+        }
+        .ember-text {
+            margin: 0;
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            font-weight: 300;
+            line-height: 1.5;
+            color: rgba(243, 234, 219, 0.28);
+            filter: blur(4px);
+            transition: color 0.5s ease, filter 0.5s ease;
+        }
+        .ember-card.lit .ember-text {
+            color: var(--cream);
+            filter: blur(0);
+        }
+        .counter-text {
+            margin: 0;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--cream-muted);
+        }
+
+        /* =========================================================
+           8. WORLD 4: CONNECT THE 5 STARS
+        ========================================================= */
+        .constellation-wrap {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.2rem;
+            text-align: center;
+        }
+        .star-panel {
+            position: relative;
+            width: 100%;
+            height: min(46vh, 360px);
+            border-radius: 20px;
+            border: 1px solid var(--hairline);
+            background: radial-gradient(ellipse 80% 70% at 50% 50%, rgba(232, 162, 88, 0.06), rgba(11, 13, 20, 0.58));
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            overflow: hidden;
+        }
+        .star-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .star-node {
+            cursor: pointer;
+        }
+        @keyframes starBreathe {
+            0%, 100% { transform: scale(1); opacity: 0.35; }
+            50% { transform: scale(1.38); opacity: 0.72; }
+        }
+        .star-halo-idle {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: starBreathe 3s ease-in-out infinite;
+        }
+        .star-line {
+            stroke: var(--ember);
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            opacity: 0.9;
+            filter: drop-shadow(0 0 6px rgba(232, 162, 88, 0.65));
+            stroke-dasharray: 640;
+            stroke-dashoffset: 640;
+            animation: drawStarLine 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes drawStarLine {
+            to { stroke-dashoffset: 0; }
+        }
+        .star-word {
+            margin: 0;
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-size: clamp(1.6rem, 3.8vw, 2.2rem);
+            color: var(--ember-bright);
+            min-height: 1.4em;
+            text-shadow: 0 0 20px rgba(232, 162, 88, 0.35);
+        }
+
+        /* =========================================================
+           9. WORLD 5: THE CLOSING DARK-VELLUM LETTER
+        ========================================================= */
+        .vellum-card {
+            position: relative;
+            width: 100%;
+            max-width: 630px;
+            padding: 2.3rem 1.8rem;
+            border-radius: 18px;
+            background:
+                radial-gradient(ellipse 85% 55% at 50% 0%, rgba(232, 162, 88, 0.1), transparent 65%),
+                linear-gradient(165deg, #21191a 0%, #151217 65%, #0f0e14 100%);
+            border: 1px solid var(--hairline-strong);
+            box-shadow:
+                0 32px 80px -20px rgba(0, 0, 0, 0.88),
+                inset 0 1px 0 rgba(243, 234, 219, 0.08);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        @media (min-width: 640px) {
+            .vellum-card { padding: 3.2rem 3.5rem; }
+        }
+        .vellum-card::-webkit-scrollbar { width: 3px; }
+        .vellum-card::-webkit-scrollbar-thumb { background: var(--hairline-strong); }
+
+        .letter-heading {
+            margin: 0 0 1.4rem 0;
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-weight: 400;
+            font-size: clamp(2rem, 4.4vw, 2.6rem);
+            color: var(--ember-bright);
+            line-height: 1.1;
+        }
+        .letter-body {
+            margin: 0;
+            font-family: var(--font-serif);
+            font-weight: 300;
+            font-size: clamp(1.22rem, 2.5vw, 1.42rem);
+            line-height: 1.82;
+            color: var(--cream-soft);
+        }
+        .signature-block {
+            margin-top: 2.2rem;
+            padding-top: 1.4rem;
+            border-top: 1px solid var(--hairline);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+        }
+        .sig-path {
+            stroke-dasharray: 420;
+            stroke-dashoffset: 420;
+            transition: stroke-dashoffset 2s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+        }
+        #world5.active .sig-path {
+            stroke-dashoffset: 0;
+        }
+        .sig-sub {
+            margin: 6px 0 0 0;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--cream-muted);
+        }
+    </style>
+</head>
+<body data-world="1">
+    <!-- Full-Viewport Twilight & Ember Canvas -->
+    <canvas id="twilightCanvas"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- Top-Right Minimal Sound Toggle -->
+    <button id="soundToggle" type="button" class="sound-toggle" aria-label="Toggle soundtrack">
+        <span class="eq-bars" aria-hidden="true">
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+        </span>
+        <span id="soundLabel">Sound off</span>
+    </button>
+
+    <!-- Bottom Progress Dots -->
+    <nav class="progress-dots" aria-label="World navigation">
+        <button type="button" class="p-dot active" data-goto="1" aria-label="Opening seal"></button>
+        <button type="button" class="p-dot" data-goto="2" aria-label="Honest note"></button>
+        <button type="button" class="p-dot" data-goto="3" aria-label="Four embers"></button>
+        <button type="button" class="p-dot" data-goto="4" aria-label="Five stars"></button>
+        <button type="button" class="p-dot" data-goto="5" aria-label="Closing letter"></button>
+    </nav>
+
+    <!-- ===================================================== -->
+    <!-- WORLD 1: THE OPENING WAX SEAL                         -->
+    <!-- ===================================================== -->
+    <section id="world1" class="world active">
+        <div class="opening-stack">
+            <h1 class="opening-title">For Muhammad</h1>
+
+            <div class="seal-wrap">
+                <div class="seal-pulse" aria-hidden="true"></div>
+                <button id="sealBtn" type="button" class="wax-seal" aria-label="Tap to open">
+                    <span class="seal-initial">M</span>
+                </button>
+            </div>
+
+            <p class="seal-label">Tap to open</p>
+        </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- WORLD 2: UNHEADED TAP-TO-REVEAL NOTE                  -->
+    <!-- ===================================================== -->
+    <section id="world2" class="world">
+        <div id="noteWrap" class="note-wrap">
+            <div class="note-lines">
+                <p id="nLine0" class="n-line first">I don't really say this stuff out loud.</p>
+                <p id="nLine1" class="n-line">You're basically my little brother, and you didn't have to carry half the stuff you did for me this year.</p>
+                <p id="nLine2" class="n-line">With money, with my head when things got loud, with just showing up when nobody else was around.</p>
+                <p id="nLine3" class="n-line last">You genuinely made my 2026 better.</p>
+            </div>
+
+            <p id="noteHint" class="tap-hint">Tap anywhere to reveal</p>
+
+            <div id="noteNextWrap" class="reveal-wrap">
+                <button type="button" data-goto="3" class="warm-btn">
+                    <span>Continue</span>
+                    <span class="arrow">&rarr;</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- WORLD 3: LIGHT THE 4 EMBERS                           -->
+    <!-- ===================================================== -->
+    <section id="world3" class="world">
+        <div class="embers-wrap">
+            <p class="world-kicker">Tap each ember&hellip;</p>
+
+            <div class="embers-grid">
+                <button type="button" class="ember-card" data-ember="0">
+                    <span class="ember-orb" aria-hidden="true"></span>
+                    <p class="ember-text">When I was stuck financially, you didn't even make it weird. You just had my back.</p>
+                </button>
+
+                <button type="button" class="ember-card" data-ember="1">
+                    <span class="ember-orb" aria-hidden="true"></span>
+                    <p class="ember-text">Whenever my head was everywhere, talking to you actually calmed things down.</p>
+                </button>
+
+                <button type="button" class="ember-card" data-ember="2">
+                    <span class="ember-orb" aria-hidden="true"></span>
+                    <p class="ember-text">You're younger than me, man, but you've got more heart than most people twice your age.</p>
+                </button>
+
+                <button type="button" class="ember-card" data-ember="3">
+                    <span class="ember-orb" aria-hidden="true"></span>
+                    <p class="ember-text">Easily the best thing about my year was having you in my corner.</p>
+                </button>
+            </div>
+
+            <p class="counter-text"><span id="emberCount">0</span> / 4 lit</p>
+
+            <div id="emberNextWrap" class="reveal-wrap">
+                <button type="button" data-goto="4" class="warm-btn">
+                    <span>Look up</span>
+                    <span class="arrow">&rarr;</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- WORLD 4: CONNECT THE 5 STARS                          -->
+    <!-- ===================================================== -->
+    <section id="world4" class="world">
+        <div class="constellation-wrap">
+            <p class="counter-text">Connect the stars &middot; <span id="starCount">0</span> / 5</p>
+
+            <div class="star-panel">
+                <svg id="starSvg" viewBox="0 0 800 360" class="star-svg" aria-label="Five-star constellation">
+                    <g id="starLinesGroup"></g>
+                    <!-- Balanced diamond / compass constellation -->
+                    <g class="star-node" data-star="0" transform="translate(400, 68)">
+                        <circle class="star-halo star-halo-idle" r="22" fill="#e8a258" opacity="0.28"/>
+                        <circle class="star-core" r="5.5" fill="#f3eadb"/>
+                    </g>
+                    <g class="star-node" data-star="1" transform="translate(610, 178)">
+                        <circle class="star-halo star-halo-idle" r="22" fill="#e8a258" opacity="0.28"/>
+                        <circle class="star-core" r="5.5" fill="#f3eadb"/>
+                    </g>
+                    <g class="star-node" data-star="2" transform="translate(400, 292)">
+                        <circle class="star-halo star-halo-idle" r="22" fill="#e8a258" opacity="0.28"/>
+                        <circle class="star-core" r="5.5" fill="#f3eadb"/>
+                    </g>
+                    <g class="star-node" data-star="3" transform="translate(190, 178)">
+                        <circle class="star-halo star-halo-idle" r="22" fill="#e8a258" opacity="0.28"/>
+                        <circle class="star-core" r="5.5" fill="#f3eadb"/>
+                    </g>
+                    <g class="star-node" data-star="4" transform="translate(400, 178)">
+                        <circle class="star-halo star-halo-idle" r="26" fill="#ffd08a" opacity="0.32"/>
+                        <circle class="star-core" r="6.5" fill="#ffd08a"/>
+                    </g>
+                </svg>
+            </div>
+
+            <p id="starWord" class="star-word">Tap any star to start.</p>
+
+            <div id="starNextWrap" class="reveal-wrap">
+                <button type="button" data-goto="5" class="warm-btn">
+                    <span>One last thing</span>
+                    <span class="arrow">&rarr;</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- WORLD 5: THE CLOSING DARK-VELLUM LETTER               -->
+    <!-- ===================================================== -->
+    <section id="world5" class="world">
+        <article class="vellum-card">
+            <h2 class="letter-heading">Muhammad,</h2>
+            <p class="letter-body">
+                I just wanted you to have something real that stays here so you don't forget it. Thanks for everything you did for me this year&mdash;for helping me out when I was broke, for keeping me sane when I was spiraling, and for just being my little brother through all of it. I don't take it lightly, and I've got you back whenever you need me. Always.
+            </p>
+
+            <div class="signature-block">
+                <svg width="138" height="58" viewBox="0 0 138 58" fill="none" aria-label="Signature M." style="overflow:visible;">
+                    <path class="sig-path"
+                        d="M12 43 C18 20, 24 10, 29 10 C34 10, 32 37, 37 39 C42 41, 52 13, 59 11 C65 9, 60 36, 67 39 C75 42, 95 29, 116 31"
+                        stroke="#e8a258" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="124" cy="32" r="2.2" fill="#ffd08a"/>
+                </svg>
+                <p class="sig-sub">your big brother, always</p>
+            </div>
+        </article>
+    </section>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /* =====================================================
+               CONSTANTS
+            ===================================================== */
+            var STAR_COORDS = [
+                { x: 400, y: 68 },
+                { x: 610, y: 178 },
+                { x: 400, y: 292 },
+                { x: 190, y: 178 },
+                { x: 400, y: 178 }
+            ];
+
+            var STAR_WORDS = [
+                'Loyalty.',
+                'Patience.',
+                'Realness.',
+                'Brotherhood.',
+                'Always.'
+            ];
+
+            /* =====================================================
+               WEB AUDIO API SOUNDTRACK
+               Dm9 -> Bbmaj7 -> Fmaj9 -> C6sus4
+               Felt piano + breathing cello pad + distant sub-pulse
+               + gentle hall reverb + quiet night-air ambience
+            ===================================================== */
+            var audioCtx = null;
+            var masterGain = null;
+            var dryBus = null;
+            var wetBus = null;
+            var audioOn = false;
+            var barTimer = null;
+            var barIdx = 0;
+
+            var soundToggle = document.getElementById('soundToggle');
+            var soundLabel = document.getElementById('soundLabel');
+
+            var PROGRESSION = [
+                {
+                    dur: 5600, // Dm9
+                    bass: 73.42,
+                    pad: [146.83, 220.00, 261.63, 329.63],
+                    arp: [
+                        { t: 0.00, f: 220.00, v: 0.042, d: 3.6 },
+                        { t: 0.55, f: 261.63, v: 0.036, d: 3.4 },
+                        { t: 1.15, f: 329.63, v: 0.040, d: 3.5 },
+                        { t: 2.10, f: 392.00, v: 0.046, d: 3.8 },
+                        { t: 3.45, f: 329.63, v: 0.038, d: 3.2 }
+                    ]
+                },
+                {
+                    dur: 5600, // Bbmaj7
+                    bass: 58.27,
+                    pad: [116.54, 174.61, 220.00, 293.66],
+                    arp: [
+                        { t: 0.00, f: 174.61, v: 0.040, d: 3.6 },
+                        { t: 0.60, f: 220.00, v: 0.038, d: 3.4 },
+                        { t: 1.25, f: 293.66, v: 0.042, d: 3.6 },
+                        { t: 2.30, f: 349.23, v: 0.045, d: 3.7 },
+                        { t: 3.65, f: 293.66, v: 0.036, d: 3.2 }
+                    ]
+                },
+                {
+                    dur: 5600, // Fmaj9
+                    bass: 87.31,
+                    pad: [174.61, 220.00, 261.63, 329.63],
+                    arp: [
+                        { t: 0.00, f: 220.00, v: 0.042, d: 3.6 },
+                        { t: 0.55, f: 261.63, v: 0.036, d: 3.4 },
+                        { t: 1.20, f: 329.63, v: 0.044, d: 3.8 },
+                        { t: 2.35, f: 392.00, v: 0.042, d: 3.4 },
+                        { t: 3.70, f: 329.63, v: 0.036, d: 3.2 }
+                    ]
+                },
+                {
+                    dur: 5800, // C6sus4
+                    bass: 65.41,
+                    pad: [130.81, 174.61, 220.00, 293.66],
+                    arp: [
+                        { t: 0.00, f: 174.61, v: 0.040, d: 3.6 },
+                        { t: 0.65, f: 220.00, v: 0.038, d: 3.4 },
+                        { t: 1.35, f: 293.66, v: 0.042, d: 3.6 },
+                        { t: 2.50, f: 261.63, v: 0.044, d: 3.8 },
+                        { t: 3.90, f: 220.00, v: 0.035, d: 3.4 }
+                    ]
+                }
+            ];
+
+            function buildHallImpulse(ctx, seconds, decay) {
+                var rate = ctx.sampleRate;
+                var len = Math.floor(rate * seconds);
+                var buf = ctx.createBuffer(2, len, rate);
+                for (var ch = 0; ch < 2; ch++) {
+                    var data = buf.getChannelData(ch);
+                    for (var i = 0; i < len; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay) * 0.52;
+                    }
+                }
+                return buf;
+            }
+
+            function startNightAmbience(ctx, dest) {
+                try {
+                    var len = ctx.sampleRate * 4;
+                    var buf = ctx.createBuffer(2, len, ctx.sampleRate);
+                    for (var ch = 0; ch < 2; ch++) {
+                        var out = buf.getChannelData(ch);
+                        var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                        for (var i = 0; i < len; i++) {
+                            var w = Math.random() * 2 - 1;
+                            b0 = 0.99886 * b0 + w * 0.0555179;
+                            b1 = 0.99332 * b1 + w * 0.0750759;
+                            b2 = 0.96900 * b2 + w * 0.1538520;
+                            b3 = 0.86650 * b3 + w * 0.3104856;
+                            b4 = 0.55000 * b4 + w * 0.5329522;
+                            b5 = -0.7616 * b5 - w * 0.0168980;
+                            out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.04;
+                            b6 = w * 0.115926;
+                        }
+                    }
+                    var src = ctx.createBufferSource();
+                    src.buffer = buf;
+                    src.loop = true;
+
+                    var bp = ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.value = 520;
+                    bp.Q.value = 0.65;
+
+                    var g = ctx.createGain();
+                    g.gain.value = 0.022;
+
+                    src.connect(bp);
+                    bp.connect(g);
+                    g.connect(dest);
+                    src.start();
+                } catch (e) {}
+            }
+
+            function initAudio() {
+                if (audioCtx) return true;
+                try {
+                    var Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return false;
+                    audioCtx = new Ctx();
+
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0.0;
+                    masterGain.connect(audioCtx.destination);
+
+                    dryBus = audioCtx.createGain();
+                    dryBus.gain.value = 0.68;
+                    dryBus.connect(masterGain);
+
+                    wetBus = audioCtx.createGain();
+                    wetBus.gain.value = 0.65;
+                    var conv = audioCtx.createConvolver();
+                    conv.buffer = buildHallImpulse(audioCtx, 3.0, 2.4);
+                    wetBus.connect(conv);
+                    conv.connect(masterGain);
+
+                    startNightAmbience(audioCtx, masterGain);
+                    return true;
+                } catch (e) {
+                    audioCtx = null;
+                    return false;
+                }
+            }
+
+            function playFeltPiano(freq, vol, dur, delay) {
+                if (!audioCtx || !audioOn) return;
+                try {
+                    var now = audioCtx.currentTime + (delay || 0);
+                    var env = audioCtx.createGain();
+                    env.gain.setValueAtTime(0.0001, now);
+                    env.gain.linearRampToValueAtTime(vol, now + 0.024);
+                    env.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.34), now + 0.72);
+                    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+                    var lp = audioCtx.createBiquadFilter();
+                    lp.type = 'lowpass';
+                    lp.frequency.setValueAtTime(Math.min(1650, freq * 4.0), now);
+                    lp.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.25), now + 1.4);
+
+                    var tri = audioCtx.createOscillator();
+                    tri.type = 'triangle';
+                    tri.frequency.setValueAtTime(freq, now);
+                    tri.detune.value = -2;
+
+                    var sin = audioCtx.createOscillator();
+                    sin.type = 'sine';
+                    sin.frequency.setValueAtTime(freq, now);
+
+                    var gTri = audioCtx.createGain(); gTri.gain.value = 0.28;
+                    var gSin = audioCtx.createGain(); gSin.gain.value = 0.72;
+
+                    tri.connect(gTri); sin.connect(gSin);
+                    gTri.connect(lp); gSin.connect(lp);
+                    lp.connect(env);
+                    env.connect(dryBus);
+                    env.connect(wetBus);
+
+                    tri.start(now); sin.start(now);
+                    var end = now + dur + 0.1;
+                    tri.stop(end); sin.stop(end);
+                } catch (e) {}
+            }
+
+            function playSubPulse(freq, delay) {
+                if (!audioCtx || !audioOn) return;
+                try {
+                    var now = audioCtx.currentTime + (delay || 0);
+                    var osc = audioCtx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq * 0.5, now);
+
+                    var env = audioCtx.createGain();
+                    env.gain.setValueAtTime(0.0001, now);
+                    env.gain.linearRampToValueAtTime(0.026, now + 0.45);
+                    env.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+
+                    osc.connect(env);
+                    env.connect(dryBus);
+                    osc.start(now);
+                    osc.stop(now + 2.5);
+                } catch (e) {}
+            }
+
+            function playCelloPad(bassFreq, padFreqs, durSec) {
+                if (!audioCtx || !audioOn) return;
+                try {
+                    var now = audioCtx.currentTime;
+
+                    var c1 = audioCtx.createOscillator();
+                    c1.type = 'sawtooth'; c1.frequency.setValueAtTime(bassFreq, now); c1.detune.value = -3;
+                    var c2 = audioCtx.createOscillator();
+                    c2.type = 'sawtooth'; c2.frequency.setValueAtTime(bassFreq, now); c2.detune.value = 3;
+
+                    var clp = audioCtx.createBiquadFilter();
+                    clp.type = 'lowpass';
+                    clp.frequency.setValueAtTime(175, now);
+                    clp.frequency.linearRampToValueAtTime(290, now + durSec * 0.45);
+                    clp.frequency.exponentialRampToValueAtTime(170, now + durSec + 0.8);
+
+                    var cenv = audioCtx.createGain();
+                    cenv.gain.setValueAtTime(0.0001, now);
+                    cenv.gain.linearRampToValueAtTime(0.015, now + 1.6);
+                    cenv.gain.setValueAtTime(0.013, now + durSec - 1.4);
+                    cenv.gain.exponentialRampToValueAtTime(0.0001, now + durSec + 0.9);
+
+                    c1.connect(clp); c2.connect(clp); clp.connect(cenv); cenv.connect(wetBus);
+                    c1.start(now); c2.start(now);
+                    c1.stop(now + durSec + 1.0); c2.stop(now + durSec + 1.0);
+
+                    var plp = audioCtx.createBiquadFilter();
+                    plp.type = 'lowpass'; plp.frequency.value = 410;
+                    var penv = audioCtx.createGain();
+                    penv.gain.setValueAtTime(0.0001, now);
+                    penv.gain.linearRampToValueAtTime(0.018, now + 1.8);
+                    penv.gain.setValueAtTime(0.016, now + durSec - 1.6);
+                    penv.gain.exponentialRampToValueAtTime(0.0001, now + durSec + 0.9);
+                    plp.connect(penv); penv.connect(wetBus);
+
+                    padFreqs.forEach(function (f, i) {
+                        var o = audioCtx.createOscillator();
+                        o.type = i % 2 === 0 ? 'sine' : 'triangle';
+                        o.frequency.setValueAtTime(f, now);
+                        o.detune.value = (i - 1.5) * 3;
+                        o.connect(plp);
+                        o.start(now);
+                        o.stop(now + durSec + 1.0);
+                    });
+                } catch (e) {}
+            }
+
+            function playChime(freq) {
+                if (!audioCtx || !audioOn) return;
+                try {
+                    var now = audioCtx.currentTime;
+                    var o = audioCtx.createOscillator();
+                    var g = audioCtx.createGain();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(freq, now);
+                    g.gain.setValueAtTime(0.0001, now);
+                    g.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
+                    o.connect(g); g.connect(wetBus);
+                    o.start(now); o.stop(now + 2.2);
+                } catch (e) {}
+            }
+
+            function scheduleBar() {
+                if (!audioOn) return;
+                var bar = PROGRESSION[barIdx % PROGRESSION.length];
+                barIdx++;
+                playFeltPiano(bar.bass, 0.042, bar.dur / 1000 + 1.8, 0);
+                playSubPulse(bar.bass, 0.0);
+                playSubPulse(bar.bass, 2.8);
+                playCelloPad(bar.bass, bar.pad, bar.dur / 1000 + 0.5);
+                bar.arp.forEach(function (n) {
+                    playFeltPiano(n.f, n.v, n.d, n.t);
+                });
+                barTimer = setTimeout(scheduleBar, bar.dur);
+            }
+
+            function startMusic() {
+                if (audioOn) return;
+                if (!initAudio()) return;
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(function () {});
+                }
+                audioOn = true;
+                soundToggle.classList.add('playing');
+                soundLabel.textContent = 'Sound on';
+                masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+                masterGain.gain.setTargetAtTime(0.95, audioCtx.currentTime, 0.5);
+                clearTimeout(barTimer);
+                scheduleBar();
+            }
+
+            function stopMusic() {
+                if (!audioOn) return;
+                audioOn = false;
+                soundToggle.classList.remove('playing');
+                soundLabel.textContent = 'Sound off';
+                clearTimeout(barTimer);
+                if (audioCtx && masterGain) {
+                    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+                    masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.3);
+                }
+            }
+
+            soundToggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (audioOn) stopMusic();
+                else startMusic();
+            });
+
+            /* =====================================================
+               WORLD NAVIGATION
+            ===================================================== */
+            var currentWorld = 1;
+            var transitioning = false;
+            var world1El = document.getElementById('world1');
+
+            function goToWorld(num) {
+                if (transitioning || num === currentWorld || num < 1 || num > 5) return;
+                transitioning = true;
+                document.body.setAttribute('data-world', String(num));
+
+                var allWorlds = document.querySelectorAll('.world');
+                for (var i = 0; i < allWorlds.length; i++) {
+                    allWorlds[i].classList.remove('active');
+                }
+                if (num === 1) {
+                    world1El.classList.remove('world-hidden');
+                    world1El.classList.add('active');
+                } else {
+                    world1El.classList.add('world-hidden');
+                    var target = document.getElementById('world' + num);
+                    if (target) target.classList.add('active');
+                }
+
+                var dots = document.querySelectorAll('.p-dot');
+                for (var j = 0; j < dots.length; j++) {
+                    dots[j].classList.toggle('active', Number(dots[j].getAttribute('data-goto')) === num);
+                }
+
+                currentWorld = num;
+                if (num === 2) revealNextNoteLine(true);
+                setTimeout(function () { transitioning = false; }, 580);
+            }
+
+            var gotoButtons = document.querySelectorAll('[data-goto]');
+            for (var g = 0; g < gotoButtons.length; g++) {
+                (function (btn) {
+                    btn.addEventListener('click', function () {
+                        goToWorld(Number(btn.getAttribute('data-goto')));
+                    });
+                })(gotoButtons[g]);
+            }
+
+            /* =====================================================
+               WORLD 1: OPENING WAX SEAL + EMBER BURST
+            ===================================================== */
+            var sealBtn = document.getElementById('sealBtn');
+            sealBtn.addEventListener('click', function () {
+                if (transitioning) return;
+                sealBtn.classList.add('pressed');
+                startMusic();
+                spawnEmberBurst(canvas.width / 2, canvas.height / 2, 42);
+                setTimeout(function () {
+                    goToWorld(2);
+                    setTimeout(function () { sealBtn.classList.remove('pressed'); }, 500);
+                }, 380);
+            });
+
+            /* =====================================================
+               WORLD 2: TAP-TO-REVEAL HONEST NOTE
+            ===================================================== */
+            var noteLines = [
+                document.getElementById('nLine0'),
+                document.getElementById('nLine1'),
+                document.getElementById('nLine2'),
+                document.getElementById('nLine3')
+            ];
+            var noteIndex = 0;
+            var noteWrap = document.getElementById('noteWrap');
+            var noteHint = document.getElementById('noteHint');
+            var noteNextWrap = document.getElementById('noteNextWrap');
+
+            function revealNextNoteLine(isReset) {
+                if (isReset && noteIndex === 0) {
+                    noteLines[0].classList.add('shown');
+                    noteIndex = 1;
+                    return;
+                }
+                if (noteIndex < noteLines.length) {
+                    noteLines[noteIndex].classList.add('shown');
+                    noteIndex++;
+                    playChime([293.66, 329.63, 392.00, 440.00][noteIndex - 1]);
+                    if (noteIndex >= noteLines.length) {
+                        noteHint.style.opacity = '0';
+                        noteNextWrap.classList.add('revealed');
+                    }
+                }
+            }
+
+            noteWrap.addEventListener('click', function (e) {
+                if (e.target.closest('button')) return;
+                revealNextNoteLine(false);
+            });
+
+            /* =====================================================
+               WORLD 3: LIGHT THE 4 EMBERS
+            ===================================================== */
+            var litEmbers = {};
+            var litEmberCount = 0;
+            var emberCountEl = document.getElementById('emberCount');
+            var emberNextWrap = document.getElementById('emberNextWrap');
+
+            var emberCards = document.querySelectorAll('.ember-card');
+            for (var eIdx = 0; eIdx < emberCards.length; eIdx++) {
+                (function (card) {
+                    card.addEventListener('click', function () {
+                        var idx = Number(card.getAttribute('data-ember'));
+                        if (!litEmbers[idx]) {
+                            litEmbers[idx] = true;
+                            litEmberCount++;
+                            card.classList.add('lit');
+                            emberCountEl.textContent = String(litEmberCount);
+                            var rect = card.getBoundingClientRect();
+                            spawnEmberBurst(rect.left + 32, rect.top + 32, 16);
+                            playChime([293.66, 349.23, 440.00, 523.25][idx]);
+                            if (litEmberCount >= 4) {
+                                emberNextWrap.classList.add('revealed');
+                            }
+                        }
+                    });
+                })(emberCards[eIdx]);
+            }
+
+            /* =====================================================
+               WORLD 4: CONNECT THE 5 STARS
+            ===================================================== */
+            var starOrder = [];
+            var starVisited = {};
+            var starCount = 0;
+            var starLinesGroup = document.getElementById('starLinesGroup');
+            var starCountEl = document.getElementById('starCount');
+            var starWordEl = document.getElementById('starWord');
+            var starNextWrap = document.getElementById('starNextWrap');
+
+            var starNodes = document.querySelectorAll('.star-node');
+            for (var sIdx = 0; sIdx < starNodes.length; sIdx++) {
+                (function (node) {
+                    node.addEventListener('click', function () {
+                        var idx = Number(node.getAttribute('data-star'));
+                        if (!starVisited[idx]) {
+                            starVisited[idx] = true;
+                            starCount++;
+                            var halo = node.querySelector('.star-halo');
+                            var core = node.querySelector('.star-core');
+                            if (halo) {
+                                halo.classList.remove('star-halo-idle');
+                                halo.setAttribute('r', '26');
+                                halo.setAttribute('opacity', '0.45');
+                            }
+                            if (core) {
+                                core.setAttribute('r', '7');
+                                core.setAttribute('fill', '#ffd08a');
+                            }
+                            if (starOrder.length > 0) {
+                                var prev = STAR_COORDS[starOrder[starOrder.length - 1]];
+                                var curr = STAR_COORDS[idx];
+                                var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                                line.setAttribute('x1', String(prev.x));
+                                line.setAttribute('y1', String(prev.y));
+                                line.setAttribute('x2', String(curr.x));
+                                line.setAttribute('y2', String(curr.y));
+                                line.setAttribute('class', 'star-line');
+                                starLinesGroup.appendChild(line);
+                            }
+                            starOrder.push(idx);
+                            starCountEl.textContent = String(starCount);
+                            starWordEl.textContent = STAR_WORDS[starCount - 1];
+                            playChime([293.66, 349.23, 392.00, 440.00, 587.33][starCount - 1]);
+                            if (starCount >= 5) {
+                                starNextWrap.classList.add('revealed');
+                            }
+                        }
+                    });
+                })(starNodes[sIdx]);
+            }
+
+            /* =====================================================
+               LIVING TWILIGHT & CAMPFIRE EMBER CANVAS
+            ===================================================== */
+            var canvas = document.getElementById('twilightCanvas');
+            var ctx = canvas.getContext('2d');
+            var embers = [];
+            var bokeh = [];
+            var burst = [];
+            var shooting = null;
+            var nextShoot = 260;
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth || document.documentElement.clientWidth || 1280;
+                canvas.height = window.innerHeight || document.documentElement.clientHeight || 720;
+            }
+
+            function initScene() {
+                embers = [];
+                bokeh = [];
+                var w = canvas.width || 1280;
+                var h = canvas.height || 720;
+                var isMobile = w < 640;
+
+                // Soft rising warm ember sparks
+                var emberCount = isMobile ? 34 : 64;
+                for (var i = 0; i < emberCount; i++) {
+                    embers.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 1.9 + 0.6,
+                        vy: -(Math.random() * 0.65 + 0.25),
+                        vx: (Math.random() - 0.5) * 0.35,
+                        phase: Math.random() * Math.PI * 2,
+                        alpha: Math.random() * 0.65 + 0.22
+                    });
+                }
+
+                // Faint amber & slate-blue twilight bokeh circles
+                var bokehCount = isMobile ? 10 : 18;
+                for (var j = 0; j < bokehCount; j++) {
+                    var warm = j % 3 !== 0;
+                    bokeh.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 44 + 18,
+                        vy: -(Math.random() * 0.1 + 0.03),
+                        vx: (Math.random() - 0.5) * 0.12,
+                        color: warm ? 'rgba(232,162,88,' : 'rgba(110,132,168,',
+                        alpha: Math.random() * 0.065 + 0.025
+                    });
+                }
+            }
+
+            function spawnEmberBurst(x, y, count) {
+                for (var i = 0; i < count; i++) {
+                    var angle = Math.random() * Math.PI * 2;
+                    var speed = Math.random() * 3.4 + 0.8;
+                    burst.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1.2,
+                        r: Math.random() * 2.6 + 1,
+                        life: 1,
+                        decay: Math.random() * 0.018 + 0.012
+                    });
+                }
+            }
+
+            function animate() {
+                var w = canvas.width;
+                var h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                // Bokeh drift
+                for (var b = 0; b < bokeh.length; b++) {
+                    var bk = bokeh[b];
+                    bk.x += bk.vx;
+                    bk.y += bk.vy;
+                    if (bk.y < -bk.r * 2) { bk.y = h + bk.r * 2; bk.x = Math.random() * w; }
+                    if (bk.x < -bk.r * 2) bk.x = w + bk.r * 2;
+                    if (bk.x > w + bk.r * 2) bk.x = -bk.r * 2;
+
+                    var grad = ctx.createRadialGradient(bk.x, bk.y, 1, bk.x, bk.y, bk.r);
+                    grad.addColorStop(0, bk.color + bk.alpha + ')');
+                    grad.addColorStop(1, bk.color + '0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(bk.x, bk.y, bk.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Rising campfire embers
+                for (var i = 0; i < embers.length; i++) {
+                    var e = embers[i];
+                    e.phase += 0.02;
+                    e.y += e.vy;
+                    e.x += e.vx + Math.sin(e.phase) * 0.25;
+                    if (e.y < -10) {
+                        e.y = h + 10;
+                        e.x = Math.random() * w;
+                    }
+                    var twinkle = 0.55 + 0.45 * Math.sin(e.phase * 1.6);
+                    ctx.fillStyle = i % 3 === 0 ? '#ffd08a' : '#e8a258';
+                    ctx.globalAlpha = e.alpha * twinkle;
+                    ctx.beginPath();
+                    ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                // Occasional gentle shooting ember
+                nextShoot--;
+                if (!shooting && nextShoot <= 0) {
+                    shooting = {
+                        x: Math.random() * w * 0.7,
+                        y: h * (0.1 + Math.random() * 0.35),
+                        vx: 5.5 + Math.random() * 2.5,
+                        vy: 1.6 + Math.random() * 1.2,
+                        life: 1
+                    };
+                    nextShoot = 420 + Math.floor(Math.random() * 380);
+                }
+                if (shooting) {
+                    shooting.x += shooting.vx;
+                    shooting.y += shooting.vy;
+                    shooting.life -= 0.022;
+                    if (shooting.life <= 0) {
+                        shooting = null;
+                    } else {
+                        var sg = ctx.createLinearGradient(
+                            shooting.x, shooting.y,
+                            shooting.x - shooting.vx * 14, shooting.y - shooting.vy * 14
+                        );
+                        sg.addColorStop(0, 'rgba(255, 208, 138, ' + shooting.life * 0.85 + ')');
+                        sg.addColorStop(1, 'rgba(232, 162, 88, 0)');
+                        ctx.strokeStyle = sg;
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.moveTo(shooting.x, shooting.y);
+                        ctx.lineTo(shooting.x - shooting.vx * 14, shooting.y - shooting.vy * 14);
+                        ctx.stroke();
+                    }
+                }
+
+                // Burst sparks from opening seal & lighting embers
+                for (var k = burst.length - 1; k >= 0; k--) {
+                    var p = burst[k];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.03;
+                    p.life -= p.decay;
+                    if (p.life <= 0) {
+                        burst.splice(k, 1);
+                        continue;
+                    }
+                    ctx.fillStyle = '#ffd08a';
+                    ctx.globalAlpha = p.life;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                requestAnimationFrame(animate);
+            }
+
+            function boot() {
+                resizeCanvas();
+                initScene();
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            document.addEventListener('DOMContentLoaded', boot);
+            window.addEventListener('load', boot);
+
+            boot();
+            requestAnimationFrame(animate);
+        })();
+    </script>
+</body>
+</html>
+```
